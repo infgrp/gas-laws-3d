@@ -264,7 +264,7 @@ function buildApp(o = {}) {
     const pl = B.MeshBuilder.CreatePlane("thScale", { width: Wp, height: Hp }, scene); pl.position.set(tx - 0.62 - Wp / 2, (y0 + y1) / 2, tz - 0.2);
     const pm = keep(new B.StandardMaterial("thSM", scene)); pm.diffuseTexture = dt; pm.useAlphaFromDiffuseTexture = true; pm.emissiveColor = C3.White(); pm.disableLighting = true; pm.backFaceCulling = false; pl.material = pm; pl.metadata = { info: INFO.thermo }; noGlow(pl);
   }
-  AP.tTag = tag("", () => v3(tx, 11.9, tz), "val");
+  AP.tTag = tag("", () => v3(tx, 13.0, tz), "val");   // 눈금판 꼭대기의 단위 K 보다 위
   // 버너와 불꽃, 냉각
   AP.burnB = cyl(1.5, 1.2, v3(0, -5.0, 0), dark, INFO.burner); cyl(0.8, 0.6, v3(0, -4.1, 0), steel, INFO.burner);
   AP.fl = [["#ff9a3a", 1.7, 3.4], ["#5fb8ff", 0.9, 1.7]].map(([c, d, h]) => { const m = B.MeshBuilder.CreateCylinder("fl", { diameterTop: 0, diameterBottom: d, height: h, tessellation: 24 }, scene); m.material = emat(c, 0.85); m.isPickable = false; m._h = h; return m; });
@@ -287,7 +287,7 @@ function buildApp(o = {}) {
   AP.trk = ball(2 * RD * 1.7, v3(0, -50, 0), emat(COL.trk), INFO.trk, 16); glowMesh(AP.trk);
   AP.trail = null; AP.trP = [];
   // 이름표
-  AP.vTag2 = tag("", () => v3(-(RC + RD) - 2.75, Math.max(2.2, AP.h * 0.5 + 0.6), 0), "val");
+  AP.vTag2 = tag("", () => v3(-(RC + RD) - 0.35, Math.max(2.2, AP.h * 0.5 + 0.6), -RC * 0.3), "val rt");   // 오른쪽 끝을 실린더 벽에 붙여 온도계와 겹치지 않게
 }
 const thY = (T) => 1 + (9.6 * (T - 100)) / 600;   // 온도계 기둥 높이
 // 매 프레임: 기체 상태를 장치에 옮긴다. x: { k(추 수, 소수면 내려오는 중), burn(0~1), cold, valve, lock }
@@ -305,7 +305,7 @@ function updApp(G, pr, x = {}) {
   // 온도계
   const T = G.temp(), ty = thY(T); AP.col.scaling.y = ty - 0.45; AP.col.position.y = (ty + 0.45) / 2;
   AP.tTag.el.textContent = `${Math.round(T)} K (${Math.round(T - 273)} °C)`;
-  AP.vTag2.el.innerHTML = `V = ${VofH(h).toFixed(1)} L<br>n = ${(G.N / N0).toFixed(2)} mol (분자 ${G.N}개)`;
+  AP.vTag2.el.innerHTML = `V = ${VofH(h).toFixed(1)} L<br>n = ${(G.N / N0).toFixed(2)} mol<br>(분자 ${G.N}개)`;
   // 열원
   const burn = x.burn ?? 0; AP.fl.forEach((m, i) => { const fk = 1 + 0.08 * Math.sin(WT * 23 + i * 2) + 0.05 * Math.sin(WT * 37); const s = burn * fk; m.setEnabled(burn > 0.01); m.scaling.set(0.6 + 0.4 * burn, Math.max(0.01, s), 0.6 + 0.4 * burn); m.position.y = -3.8 + (m._h * s) / 2; });
   AP.coldOn = !!x.cold; const bm = AP.baseM, b0 = bm._base; bm.emissiveColor.copyFrom(b0.scale(0.1)); if (burn > 0) bm.emissiveColor.addInPlace(new C3(0.32, 0.1, 0.0).scale(burn)); if (x.cold) bm.emissiveColor.addInPlace(new C3(0.1, 0.35, 0.6));
