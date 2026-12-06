@@ -537,6 +537,16 @@ function buildApp(o = {}) {
   ball(0.95, v3(tx, 0.45, tz), solidMat("#e0453a", { e: 0.35 }), INFO.thermo);
   AP.col = cyl(0.26, 1, v3(tx, 1, tz), solidMat("#e0453a", { e: 0.35 }), INFO.thermo, { tess: 16 });
   for (let T = 100; T <= 700; T += 100) { const m = box(0.5, 0.05, 0.05, v3(tx + 0.42, thY(T), tz - 0.1), emat("#cfe8ff", 0.9)); noGlow(m); }
+  {   // 눈금 숫자판(왼쪽): 100 K ~ 700 K
+    const y0 = 0.5, y1 = 11.5, Wp = 1.5, Hp = y1 - y0, TW = 160, TH = Math.round((TW * Hp) / Wp);
+    const dt = keep(new B.DynamicTexture("thS", { width: TW, height: TH }, scene, true)), g = dt.getContext();
+    g.clearRect(0, 0, TW, TH); g.textAlign = "right"; g.textBaseline = "middle";
+    for (let T = 100; T <= 700; T += 100) { const yy = ((y1 - thY(T)) / Hp) * TH; g.fillStyle = "#e6f2ff"; g.font = "bold 54px Arial"; g.fillText(String(T), TW - 14, yy); }
+    g.font = "bold 46px Arial"; g.fillStyle = "#9fd0ff"; g.fillText("K", TW - 14, ((y1 - thY(745)) / Hp) * TH);
+    dt.hasAlpha = true; dt.update();
+    const pl = B.MeshBuilder.CreatePlane("thScale", { width: Wp, height: Hp }, scene); pl.position.set(tx - 0.62 - Wp / 2, (y0 + y1) / 2, tz - 0.2);
+    const pm = keep(new B.StandardMaterial("thSM", scene)); pm.diffuseTexture = dt; pm.useAlphaFromDiffuseTexture = true; pm.emissiveColor = C3.White(); pm.disableLighting = true; pm.backFaceCulling = false; pl.material = pm; pl.metadata = { info: INFO.thermo }; noGlow(pl);
+  }
   AP.tTag = tag("", () => v3(tx, 11.9, tz), "val");
   // 버너와 불꽃, 냉각
   AP.burnB = cyl(1.5, 1.2, v3(0, -5.0, 0), dark, INFO.burner); cyl(0.8, 0.6, v3(0, -4.1, 0), steel, INFO.burner);
