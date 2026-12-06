@@ -61,7 +61,7 @@ function buildApp(o = {}) {
   const hub = cyl(0.3, 0.1, v3(gx, gy, -0.24), dark, null, { rx: Math.PI / 2 }); noGlow(hub);
   AP.gTag = tag("", v3(gx, gy - 2.85, 0), "val");
   // 온도계(왼쪽): 관 끝이 실린더 바닥 근처의 기체에 닿아 있다
-  const tx = -8.3, tz = 1.0;
+  const tx = -10.4, tz = 1.0;
   cyl(0.18, -tx - 4.05 - 0.3, v3((tx + 0.3 - 4.05) / 2, 0.35, tz), dark, null, { rz: Math.PI / 2, tess: 12 });
   const tube = cyl(0.62, 10.4, v3(tx, 5.9, tz), glassMat(), INFO.thermo, { tess: 32 }); tube.isPickable = true;
   ball(0.95, v3(tx, 0.45, tz), solidMat("#e0453a", { e: 0.35 }), INFO.thermo);
@@ -85,11 +85,12 @@ function buildApp(o = {}) {
   // 분자
   AP.molM = keep(new B.StandardMaterial("mol", scene)); AP.molM.diffuseColor = C3.White(); AP.molM.emissiveColor = new C3(0.22, 0.22, 0.22); AP.molM.specularColor = new C3(0.5, 0.5, 0.5); AP.molM.specularPower = 50;
   AP.mol = new Dyn(sphereM(10), NMAX, "#ffffff", INFO.mol, AP.molM); noGlow(AP.mol.m);
+  AP.mol.m.setBoundingInfo(new B.BoundingInfo(v3(-RC - 1, -1, -RC - 1), v3(RC + 1, HMAX + 1, RC + 1)));   // 처음 행렬이 모두 0이라 경계 상자가 비어 분자를 누를 수 없었다 — 실린더 전체로 고정
   AP.fla = new Dyn(cylM(18), 96, "#ffffff", null, addMat()); for (let i = 0; i < 96; i++) AP.fla.hide(i); AP.fla.flush(true);
   AP.trk = ball(2 * RD * 1.7, v3(0, -50, 0), emat(COL.trk), INFO.trk, 16); glowMesh(AP.trk);
   AP.trail = null; AP.trP = [];
   // 이름표
-  AP.vTag2 = tag("", () => v3(-(RC + RD) - 0.2, AP.h * 0.5, -(RC * 0.2)), "val");
+  AP.vTag2 = tag("", () => v3(-(RC + RD) - 2.75, Math.max(2.2, AP.h * 0.5 + 0.6), 0), "val");
 }
 const thY = (T) => 1 + (9.6 * (T - 100)) / 600;   // 온도계 기둥 높이
 // 매 프레임: 기체 상태를 장치에 옮긴다. x: { k(추 수, 소수면 내려오는 중), burn(0~1), cold, valve, lock }
@@ -99,10 +100,10 @@ function updApp(G, pr, x = {}) {
   // 추
   const k = x.k ?? 0; AP.kOn = Math.ceil(k - 1e-3); let top = pY + 0.45 + 0.5;
   AP.w.forEach((m, i) => { const f = clamp(k - i); m.setEnabled(f > 0); if (f > 0) { m.position.y = top + 0.46 + (1 - smooth(0, 1, f)) * 7; top += 0.98; } });
-  AP.wTop = top; AP.wTag.el.textContent = `추 ${AP.kOn}개 (+${AP.kOn} atm)`;
+  AP.wTop = top; AP.wTag.el.textContent = x.ext ? x.ext : `추 ${AP.kOn}개 (+${AP.kOn} atm)`; if (x.ext) AP.kOn = 1;
   AP.pins.forEach((m) => { m.setEnabled(!!pr.lock); m.position.y = pY + 0.62; });
   // 압력계: 잰 압력(최근 1초 평균)
-  const pm = G.pm(), pi = G.pIdeal(); AP.pv.rotation.z = -((225 - (270 * Math.min(pm, PMAX_G + 0.15)) / PMAX_G - 90) * Math.PI) / 180;
+  const pm = G.pm(), pi = G.pIdeal(); AP.pv.rotation.z = ((225 - (270 * clamp(pm, 0, PMAX_G + 0.15)) / PMAX_G - 90) * Math.PI) / 180;
   AP.gTag.el.innerHTML = `잰 압력 <b>${pm.toFixed(2)} atm</b>` + (x.hits ? `<br>피스톤 충돌: 초당 ${Math.round(G.hits())}번` : "");
   // 온도계
   const T = G.temp(), ty = thY(T); AP.col.scaling.y = ty - 0.45; AP.col.position.y = (ty + 0.45) / 2;

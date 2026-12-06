@@ -65,20 +65,20 @@ const TABS = {
         <tr data-s="2"><td>100</td><td>373</td><td>30.6</td><td>0.082</td></tr><tr data-s="3"><td>177</td><td>450</td><td>36.9</td><td>0.082</td></tr></table></section>
       ${eqCard("식", [[H`V = V_0\left(1 + \frac{t}{273}\right)`, "t: 섭씨온도, V₀: 0 °C일 때의 부피"], [H`\frac{V}{T} = k \quad (n,\ P \text{ 일정})`, "T = t + 273 (절대 온도, K)"], [H`\frac{V_1}{T_1} = \frac{V_2}{T_2}`, ""]])}
       <section class="card"><h3>관련된 사실</h3>
-        ${fact("샤를과 게이뤼삭", "샤를은 1787년 무렵 이 관계를 알아냈지만 발표하지 않았다. 1802년 게이뤼삭이 여러 기체로 정밀하게 측정해 발표하면서 샤를의 이름을 붙였다. 샤를은 1783년 수소 기구를 타고 처음 하늘을 난 사람이기도 하다.")}
+        ${fact("샤를과 게이뤼삭", "샤를은 1787년 무렵 이 관계를 알아냈지만 발표하지 않았다. 1802년 게이뤼삭이 여러 기체로 정밀하게 측정해 발표하면서 샤를의 이름을 붙였다. 샤를은 1783년 사람을 태운 첫 수소 기구를 직접 타고 하늘을 날기도 했다.")}
         ${fact("절대 온도 (켈빈, 1848)", "켈빈(윌리엄 톰슨)은 기체의 성질과 상관없는 온도 눈금을 제안했다. 그 0점이 −273.15 °C인 절대 영도이다. 실제로 0 K에 이를 수는 없지만, 실험실에서는 10억분의 1 K보다 낮은 온도까지 내렸다.")}
         ${fact("열기구", "열기구 속 공기를 데우면 부피가 커지려 하므로 일부가 아래 입구로 빠져나간다. 기구 속 공기가 바깥 공기보다 가벼워져(밀도가 작아져) 뜬다.")}
         ${fact("찌그러진 탁구공", "찌그러진 탁구공을 뜨거운 물에 넣으면 속의 공기가 팽창하여 다시 둥글게 펴진다.")}
       </section>${selCard}` },
   gl: { name: "④ 부피 고정 · 아보가드로", unit: "s", build: buildGL, update: updGL, dur: 62, stages: ST_G, cam: CAM_G[0], onStage: () => camFit(CAM_G[0], 1200), graph: graphGL, meter: gMeter,
-    ui: (t, i) => { hlRows("gtab", i, (s) => s); statsUpd(); },
+    ui: (t, i) => { hlRows("gtab", i, (s) => (s === 2 ? [0, 1, 2] : s === 3 ? [4, 5, 6] : -1)); statsUpd(); },
     panel: () => `<section class="card"><h2>부피를 고정하면 · 아보가드로 법칙</h2>
       <p>앞부분은 핀으로 부피를 묶고 가열해 <b>압력과 온도</b>의 관계를, 뒷부분은 온도와 압력을 일정하게 두고 분자를 넣고 빼서 <b>부피와 몰수</b>의 관계를 본다.</p>${LEG}</section>
       ${GR2}${stagesCard()}${stCard()}
       <section class="card"><h3>네 가지 관계</h3><table class="cmp" id="gtab"><tr><th>일정</th><th>바꾸는 것</th><th>관계</th></tr>
-        <tr data-s="9"><td>n, T</td><td>P</td><td>$PV = k$ (보일)</td></tr><tr data-s="9"><td>n, P</td><td>T</td><td>$V/T = k$ (샤를)</td></tr>
-        <tr data-s="1"><td>n, V</td><td>T</td><td>$P/T = k$</td></tr><tr data-s="2"><td>n, V</td><td>T</td><td>$P/T = k$</td></tr>
-        <tr data-s="4"><td>T, P</td><td>n</td><td>$V/n = k$ (아보가드로)</td></tr><tr data-s="5"><td>T, P</td><td>n</td><td>$V/n = k$ (아보가드로)</td></tr></table></section>
+        <tr data-s="0"><td>n, T</td><td>P</td><td>$PV = k$ (보일, ②)</td></tr><tr data-s="1"><td>n, P</td><td>T</td><td>$V/T = k$ (샤를, ③)</td></tr>
+        <tr data-s="2"><td>n, V</td><td>T</td><td>$P/T = k$ (압력–온도)</td></tr>
+        <tr data-s="3"><td>T, P</td><td>n</td><td>$V/n = k$ (아보가드로)</td></tr></table></section>
       ${eqCard("식", [[H`\frac{P}{T} = k \quad (n,\ V \text{ 일정})`, "압력–온도 관계"], [H`\frac{V}{n} = k \quad (T,\ P \text{ 일정})`, "아보가드로 법칙"], [H`V_m = 22.4\ \text{L/mol} \quad (0\ ^\circ\text{C},\ 1\ \text{atm})`, "기체의 종류와 상관없다"]])}
       <section class="card"><h3>관련된 사실</h3>
         ${fact("아보가드로의 가설 (1811)", "아보가드로는 ‘같은 온도, 같은 압력에서 같은 부피의 기체 속에는 같은 수의 분자가 있다’고 주장했다. 기체가 반응할 때 부피가 간단한 정수비를 이루는 까닭(게이뤼삭의 기체 반응 법칙)이 이것으로 설명된다. 이 가설은 약 50년 뒤에야 널리 받아들여졌다.")}
@@ -93,7 +93,7 @@ const TABS = {
       <div class="man"><span style="min-width:78px">온도 T</span><input id="tSl" type="range" min="150" max="600" step="10"><span id="tOut" style="min-width:92px;text-align:right"></span></div>
       <div class="man"><span style="min-width:78px">몰수 n</span><input id="nSl" type="range" min="0.5" max="1.5" step="0.05"><span id="nOut" style="min-width:92px;text-align:right"></span></div>
       <div class="man" id="pRow"><span style="min-width:78px">바깥 압력 P</span><input id="pSl" type="range" min="0.5" max="4" step="0.05"><span id="pOut" style="min-width:92px;text-align:right"></span></div>
-      <div class="man" id="vRow"><span style="min-width:78px">부피 V</span><input id="vSl" type="range" min="10" max="45" step="0.5"><span id="vOut" style="min-width:92px;text-align:right"></span></div>
+      <div class="man" id="vRow"><span style="min-width:78px">부피 V</span><input id="vSl" type="range" min="5" max="45" step="0.5"><span id="vOut" style="min-width:92px;text-align:right"></span></div>
       <p id="fOut" style="font-size:13.5px"></p>${LEG}</section>
       ${GR2}${stagesCard()}${stCard()}
       ${eqCard("식", [[H`PV = nRT`, "이상 기체 방정식"], [H`R = 0.082\ \text{atm·L/(mol·K)} = 8.31\ \text{J/(mol·K)}`, "기체 상수"], [H`\frac{P_1V_1}{n_1T_1} = \frac{P_2V_2}{n_2T_2}`, "두 상태를 견줄 때"]])}

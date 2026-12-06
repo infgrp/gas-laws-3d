@@ -127,7 +127,7 @@ class Gas {
     // 열원과 닿은 기체의 온도는 천천히(약 0.8초) 따라간다
     this.Tg += (pr.T - this.Tg) * (1 - Math.exp(-dt / 0.8));
     // 피스톤: 바깥 압력과 기체의 압력이 같아지는 자리로(멈춤쇠·핀 사이에서)
-    const he = this.heq(pr), hn = this.h + (he - this.h) * (1 - Math.exp(-dt / 0.6));
+    const he = this.heq(pr), hn = this.h + (he - this.h) * (1 - Math.exp(-dt / 1.0));
     this.u = (hn - this.h) / dt; this.h = hn;
     const h = this.h, u = this.u, R2 = RC * RC, N = this.N, X = this.x, Y = this.y, Z = this.z, VX = this.vx, VY = this.vy, VZ = this.vz;
     let imp = 0, hp = 0;
@@ -141,7 +141,7 @@ class Gas {
         const k = Math.max(0, 2 * RC - r) / r; X[i] *= k; Z[i] *= k; }
     }
     this.collide();
-    this.scaleT(this.Tg, dt / 0.25);
+    this.scaleT(this.Tg, dt / 0.1);
     const j = this.k % PW; this.ri[j] = imp; this.ra[j] = (2 * AREA + 2 * Math.PI * RC * h) * dt; this.rh[j] = hp;
     this.k++;
     if (this.k % 15 === 0) { this.rec.push([this.k / HZ, this.pm(), VofH(h), this.temp(), N, this.pIdeal()]); if (this.free && this.rec.length > 400) this.rec.shift(); }   // 0.125초마다 기록(그래프)
@@ -248,7 +248,7 @@ function buildApp(o = {}) {
   const hub = cyl(0.3, 0.1, v3(gx, gy, -0.24), dark, null, { rx: Math.PI / 2 }); noGlow(hub);
   AP.gTag = tag("", v3(gx, gy - 2.85, 0), "val");
   // 온도계(왼쪽): 관 끝이 실린더 바닥 근처의 기체에 닿아 있다
-  const tx = -8.3, tz = 1.0;
+  const tx = -10.4, tz = 1.0;
   cyl(0.18, -tx - 4.05 - 0.3, v3((tx + 0.3 - 4.05) / 2, 0.35, tz), dark, null, { rz: Math.PI / 2, tess: 12 });
   const tube = cyl(0.62, 10.4, v3(tx, 5.9, tz), glassMat(), INFO.thermo, { tess: 32 }); tube.isPickable = true;
   ball(0.95, v3(tx, 0.45, tz), solidMat("#e0453a", { e: 0.35 }), INFO.thermo);
@@ -272,11 +272,12 @@ function buildApp(o = {}) {
   // 분자
   AP.molM = keep(new B.StandardMaterial("mol", scene)); AP.molM.diffuseColor = C3.White(); AP.molM.emissiveColor = new C3(0.22, 0.22, 0.22); AP.molM.specularColor = new C3(0.5, 0.5, 0.5); AP.molM.specularPower = 50;
   AP.mol = new Dyn(sphereM(10), NMAX, "#ffffff", INFO.mol, AP.molM); noGlow(AP.mol.m);
+  AP.mol.m.setBoundingInfo(new B.BoundingInfo(v3(-RC - 1, -1, -RC - 1), v3(RC + 1, HMAX + 1, RC + 1)));   // 처음 행렬이 모두 0이라 경계 상자가 비어 분자를 누를 수 없었다 — 실린더 전체로 고정
   AP.fla = new Dyn(cylM(18), 96, "#ffffff", null, addMat()); for (let i = 0; i < 96; i++) AP.fla.hide(i); AP.fla.flush(true);
   AP.trk = ball(2 * RD * 1.7, v3(0, -50, 0), emat(COL.trk), INFO.trk, 16); glowMesh(AP.trk);
   AP.trail = null; AP.trP = [];
   // 이름표
-  AP.vTag2 = tag("", () => v3(-(RC + RD) - 0.2, AP.h * 0.5, -(RC * 0.2)), "val");
+  AP.vTag2 = tag("", () => v3(-(RC + RD) - 2.75, Math.max(2.2, AP.h * 0.5 + 0.6), 0), "val");
 }
 const thY = (T) => 1 + (9.6 * (T - 100)) / 600;   // 온도계 기둥 높이
 // 매 프레임: 기체 상태를 장치에 옮긴다. x: { k(추 수, 소수면 내려오는 중), burn(0~1), cold, valve, lock }
@@ -286,10 +287,10 @@ function updApp(G, pr, x = {}) {
   // 추
   const k = x.k ?? 0; AP.kOn = Math.ceil(k - 1e-3); let top = pY + 0.45 + 0.5;
   AP.w.forEach((m, i) => { const f = clamp(k - i); m.setEnabled(f > 0); if (f > 0) { m.position.y = top + 0.46 + (1 - smooth(0, 1, f)) * 7; top += 0.98; } });
-  AP.wTop = top; AP.wTag.el.textContent = `추 ${AP.kOn}개 (+${AP.kOn} atm)`;
+  AP.wTop = top; AP.wTag.el.textContent = x.ext ? x.ext : `추 ${AP.kOn}개 (+${AP.kOn} atm)`; if (x.ext) AP.kOn = 1;
   AP.pins.forEach((m) => { m.setEnabled(!!pr.lock); m.position.y = pY + 0.62; });
   // 압력계: 잰 압력(최근 1초 평균)
-  const pm = G.pm(), pi = G.pIdeal(); AP.pv.rotation.z = -((225 - (270 * Math.min(pm, PMAX_G + 0.15)) / PMAX_G - 90) * Math.PI) / 180;
+  const pm = G.pm(), pi = G.pIdeal(); AP.pv.rotation.z = ((225 - (270 * clamp(pm, 0, PMAX_G + 0.15)) / PMAX_G - 90) * Math.PI) / 180;
   AP.gTag.el.innerHTML = `잰 압력 <b>${pm.toFixed(2)} atm</b>` + (x.hits ? `<br>피스톤 충돌: 초당 ${Math.round(G.hits())}번` : "");
   // 온도계
   const T = G.temp(), ty = thY(T); AP.col.scaling.y = ty - 0.45; AP.col.position.y = (ty + 0.45) / 2;
@@ -378,7 +379,7 @@ function presGraph(id, G, t0, t1, ymax) {
 
 // ═════════════════════════ ① 분자 운동과 압력 ═════════════════════════
 const ST_K = [
-  { n: "분자는 쉬지 않고 움직인다", t0: 0, d: H`실린더 속 공 하나하나가 기체 분자이다(300개 = 1 mol 로 나타냈다). 분자는 제멋대로 날아다니며 서로, 그리고 벽과 부딪힌다. 색은 <b>속력</b>이다 — 파랑은 느리고 흰색은 평균, 주황·빨강은 빠르다. 같은 온도에서도 속력은 제각각이다.` },
+  { n: "분자는 쉬지 않고 움직인다", t0: 0, d: H`실린더 속 공 하나하나가 기체 분자이다(300개 = 1 mol 로 나타냈다). 피스톤은 빨간 핀으로 고정해 부피가 24.6 L로 일정하다. 분자는 제멋대로 날아다니며 서로, 그리고 벽과 부딪힌다. 색은 <b>속력</b>이다 — 파랑은 느리고 흰색은 평균, 주황·빨강은 빠르다. 같은 온도에서도 속력은 제각각이다.` },
   { n: "벽에 부딪히는 분자 하나", t0: 10, d: H`노란 분자 하나를 따라가 보자. 벽에 부딪힐 때마다 튕겨 나오며, 벽에 수직인 속도만 뒤집힌다. 이때 벽이 받는 충격량은 $2mv_\perp$ 이다. 부딪힌 자리가 반짝인다.` },
   { n: "압력 = 수많은 충돌의 평균 힘", t0: 20, d: H`분자 하나의 충돌은 아주 작은 톡 두드림이지만, 수많은 분자가 쉬지 않고 부딪히면 벽은 고르게 미는 힘을 받는다. 이 힘을 넓이로 나눈 것이 <b>압력</b>이다. 압력계는 벽이 받은 충격량을 1초 동안 모아 잰 값이다.` },
   { n: "온도를 올리면", t0: 30, d: H`피스톤을 고정하고 가열한다. 절대 온도가 300 K에서 600 K로 두 배가 되면 분자의 평균 운동 에너지가 두 배가 되고, 속력 분포가 오른쪽(빠른 쪽)으로 퍼진다. 더 자주, 더 세게 부딪히므로 압력이 두 배가 된다.` },
@@ -416,7 +417,7 @@ function graphBoyle(t) {
   if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 34, 78, H - 62, 0, 0.2, 0, 5, [[0, "0"], [0.05, "0.05"], [0.1, "0.10"], [0.15, "0.15"], [0.2, "0.20"]], [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], "1/V (1/L)", null);
     curve(g, (x) => 24.6 * x, 0, 0.2, A.X, A.Y, COL.Pi, 3, 20);
     pts0.forEach((r) => dot(g, A.X(1 / r[2]), A.Y(r[1]), COL.P, 8, 1)); dot(g, A.X(1 / VofH(G.h)), A.Y(Math.min(5, G.pm())), "#fff", 6);
-    gHead(g, "압력 P – 1/V : 원점을 지나는 직선", [[COL.Pi, "P = 24.6 × (1/V)"]]); }
+    gHead(g, "압력 P – 1/V : 원점을 지나는 직선", [[COL.Pi, "P = 24.6 × (1/V)"], [COL.P, "잰 압력"]]); }
 }
 
 // ═════════════════════════ ③ 샤를 법칙 ═════════════════════════
@@ -437,16 +438,17 @@ function graphCharles(t) {
   let c = cvs("graph");
   if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, -300, 200, 0, 40, [[-300, "−300"], [-200, "−200"], [-100, "−100"], [0, "0"], [100, "100"], [200, "200"]], [[0, "0"], [10, "10"], [20, "20"], [30, "30"], [40, "40"]], "온도 t (°C)", null);
     const ex = t >= 40 ? smooth(40, 43, t) : 0;
-    curve(g, (x) => Vl(x + 273.15), -273.15 + (1 - ex) * 273.15, 200, A.X, A.Y, COL.V, 3, 100);
-    if (ex > 0) { g.setLineDash([7, 6]); curve(g, (x) => Vl(x + 273.15), -273.15, 0, A.X, A.Y, "#a9b9cc", 2.5, 20); g.setLineDash([]); dot(g, A.X(-273.15), A.Y(0), COL.Pi, 8); g.strokeStyle = COL.Pi; g.lineWidth = 1.5; g.beginPath(); g.moveTo(A.X(-273.15), A.Y(0) - 8); g.lineTo(A.X(-273.15), A.Y(24) + 8); g.stroke();
+    curve(g, (x) => Vl(x + 273.15), 0, 200, A.X, A.Y, COL.V, 3, 100);
+    if (ex > 0) { g.setLineDash([7, 6]); curve(g, (x) => Vl(x + 273.15), -273.15 * ex, 0, A.X, A.Y, "#a9b9cc", 2.5, 40); g.setLineDash([]); }
+    if (ex > 0.98) { dot(g, A.X(-273.15), A.Y(0), COL.Pi, 8); g.strokeStyle = COL.Pi; g.lineWidth = 1.5; g.beginPath(); g.moveTo(A.X(-273.15), A.Y(0) - 8); g.lineTo(A.X(-273.15), A.Y(24) + 8); g.stroke();
       g.font = `bold 19px ${GF}`; g.fillStyle = COL.Pi; g.fillText("절대 영도 −273.15 °C", A.X(-273.15) - 6, A.Y(24)); }
     pts0.forEach((r) => dot(g, A.X(r[3] - 273.15), A.Y(r[2]), COL.P, 8, 1)); dot(g, A.X(G.temp() - 273.15), A.Y(VofH(G.h)), "#fff", 6);
-    gHead(g, "부피 V (L) – 섭씨온도", [[COL.V, "V = V₀(1 + t/273)"], [COL.P, "잰 부피"]]); }
+    gHead(g, "부피 V (L) – 섭씨온도", [[COL.V, "V = V₀(1 + t/273)"], [COL.P, "잰 부피"], ["#a9b9cc", "늘인 선", 1]]); }
   c = cvs("graph2");
   if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, 0, 500, 0, 40, [[0, "0"], [100, "100"], [200, "200"], [300, "300"], [400, "400"], [500, "500"]], [[0, "0"], [10, "10"], [20, "20"], [30, "30"], [40, "40"]], "절대 온도 T (K)", null);
-    curve(g, Vl, 0, 500, A.X, A.Y, COL.V, 3, 20);
+    curve(g, Vl, 273, 500, A.X, A.Y, COL.V, 3, 20); g.setLineDash([7, 6]); curve(g, Vl, 0, 273, A.X, A.Y, "#a9b9cc", 2.5, 20); g.setLineDash([]);
     pts0.forEach((r) => dot(g, A.X(r[3]), A.Y(r[2]), COL.P, 8, 1)); dot(g, A.X(G.temp()), A.Y(VofH(G.h)), "#fff", 6);
-    gHead(g, "부피 V – 절대 온도 T : 원점을 지난다", [[COL.V, "V/T = 0.082 L/K"]]); }
+    gHead(g, "부피 V – 절대 온도 T : 원점을 지난다", [[COL.V, "V/T = 0.082 L/K"], ["#a9b9cc", "늘인 선", 1]]); }
 }
 
 // ═════════════════════════ ④ 부피를 고정하면 · 아보가드로 법칙 ═════════════════════════
@@ -467,7 +469,7 @@ function updGL(t, dt) { gasUpd(t, dt); }
 const TGp = [8.5, 17.5, 26.5], TGn = [35.5, 44.5, 53.5];
 function graphGL(t) {
   const G = GS.g; let c = cvs("graph");
-  if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, 0, 700, 0, 2.5, [[0, "0"], [100, "100"], [300, "300"], [500, "500"], [700, "700"]], [[0, "0"], [0.5, "0.5"], [1, "1.0"], [1.5, "1.5"], [2, "2.0"], [2.5, "2.5"]], "절대 온도 T (K)", null);
+  if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, 0, 700, 0, 2.5, [[0, "0"], [100, "100"], [200, "200"], [300, "300"], [400, "400"], [500, "500"], [600, "600"], [700, "700"]], [[0, "0"], [0.5, "0.5"], [1, "1.0"], [1.5, "1.5"], [2, "2.0"], [2.5, "2.5"]], "절대 온도 T (K)", null);
     curve(g, (T) => T / 300, 0, 700, A.X, A.Y, COL.T, 3, 20);
     TGp.filter((x) => x <= t).map((x) => recAt(G, x)).filter(Boolean).forEach((r) => dot(g, A.X(r[3]), A.Y(r[1]), COL.P, 8, 1));
     if (t < 32) dot(g, A.X(G.temp()), A.Y(Math.min(2.5, G.pm())), "#fff", 6);
@@ -486,13 +488,13 @@ const ST_F = [
   { n: "과제 1: 압력을 두 배로", t0: 0, p: { T: 300, n: 1, mode: "P", P: 1, V: 24.6 }, d: H`<b>바깥 압력</b> 밀대를 1 atm에서 2 atm으로 올려 보자. 부피는 몇 L가 되는가? 잰 압력과 $\frac{nRT}{V}$ 가 같은지도 확인하자.` },
   { n: "과제 2: 절대 온도를 두 배로", t0: 15, p: { T: 200, n: 1, mode: "P", P: 1, V: 24.6 }, d: H`압력 1 atm에서 온도를 200 K에서 400 K로 올려 보자. 부피가 두 배가 되는가? 섭씨온도로는 −73 °C → 127 °C로, 두 배가 아니다.` },
   { n: "과제 3: 부피를 묶고 가열", t0: 30, p: { T: 300, n: 1, mode: "V", P: 1, V: 24.6 }, d: H`<b>부피 고정</b>으로 바꾸었다. 온도를 올리면 압력계 바늘은? 분자 수를 늘려도 보자. $P = \frac{nRT}{V}$ 에서 무엇이 바뀌는지 생각하자.` },
-  { n: "과제 4: 세 가지를 한꺼번에", t0: 45, p: { T: 300, n: 0.5, mode: "P", P: 2, V: 24.6 }, d: H`$n$ 을 두 배, $T$ 를 두 배로 하고 $P$ 를 반으로 하면 부피는 몇 배가 될까? 먼저 식으로 예상한 다음 밀대로 확인하자.` }];
+  { n: "과제 4: 세 가지를 한꺼번에", t0: 45, p: { T: 250, n: 0.5, mode: "P", P: 2, V: 24.6 }, d: H`지금은 0.5 mol, 250 K, 2 atm이다. $n$ 을 두 배(1 mol), $T$ 를 두 배(500 K)로 하고 $P$ 를 반(1 atm)으로 하면 부피는 몇 배가 될까? 먼저 식으로 예상한 다음 밀대로 확인하자.` }];
 const CAM_F = [[v3(0, 6, 0), 39, -Math.PI / 2 - 0.12, 1.38]];
 const progF = () => ({ N: Math.round(PF.n * N0), T: PF.T, P: PF.P, lock: PF.mode === "V" ? HofV(PF.V) : 0 });
 function buildFree() { sweep(); setGlow(); buildApp({ tank: true }); GS.g = new Gas(51); GS.g.free = true; GS.prog = progF; GS.fx = null; GS.g.trk = 0; GS.g.init(progF()); GS.key = ""; }
 function updFree(t, dt) {
   WT += dt; const G = GS.g; G.drive(G.k * DT + Math.min(dt, 0.05), progF, 10);
-  updApp(G, progF(), { dt, burn: PF.T > 320 ? clamp((PF.T - 300) / 300) : 0, cold: PF.T < 280, flash: 2 });
+  updApp(G, progF(), { dt, ext: PF.mode === "V" ? `핀 고정: 부피 ${PF.V.toFixed(1)} L` : `↓ 바깥 압력 ${PF.P.toFixed(2)} atm`, burn: PF.T > 320 ? clamp((PF.T - 300) / 300) : 0, cold: PF.T < 280, flash: 2 });
   graphFree(); statsUpd(); const m = gMeter(); $("meterL").textContent = m[0]; $("meterV").textContent = m[1];
 }
 function applyF(i) { Object.assign(PF, ST_F[i].p); syncFree(true); }
@@ -506,7 +508,7 @@ function syncFree(sl) {
 function freeStatus() {
   const G = GS.g; if (!$("fOut")) return; const veq = (PF.n * R_GAS * PF.T) / PF.P, v = VofH(G.h);
   let s;
-  if (PF.mode === "V") s = `부피 고정 — 예상 압력 $P = \\frac{nRT}{V} = \\frac{${PF.n.toFixed(2)} \\times 0.082 \\times ${PF.T}}{${PF.V.toFixed(1)}} = ${((PF.n * R_GAS * PF.T) / PF.V).toFixed(2)}$ atm`;
+  if (PF.mode === "V") { const pe = (PF.n * R_GAS * PF.T) / PF.V; s = `부피 고정 — 예상 압력 $P = \\frac{nRT}{V} = \\frac{${PF.n.toFixed(2)} \\times 0.082 \\times ${PF.T}}{${PF.V.toFixed(1)}} = ${((PF.n * R_GAS * PF.T) / PF.V).toFixed(2)}$ atm` + (pe > PMAX_G ? `<br><b style="color:#ffb347">압력계 눈금(${PMAX_G} atm)을 넘었다</b> — 바늘은 끝에 멈추므로 숫자로 읽는다.` : ""); }
   else if (veq > VofH(HMAX) + 0.05) s = `<b style="color:#ffb347">피스톤이 위 멈춤쇠에 걸렸다</b> — 필요한 부피 ${veq.toFixed(1)} L가 실린더(${VofH(HMAX).toFixed(1)} L)보다 커서, 기체의 압력이 바깥 압력보다 크다.`;
   else if (veq < VofH(HMIN) - 0.05) s = `<b style="color:#ffb347">피스톤이 아래 멈춤쇠에 얹혔다</b> — 필요한 부피 ${veq.toFixed(1)} L가 너무 작아, 기체의 압력이 바깥 압력보다 작다.`;
   else s = `압력 고정 — 예상 부피 $V = \\frac{nRT}{P} = \\frac{${PF.n.toFixed(2)} \\times 0.082 \\times ${PF.T}}{${PF.P.toFixed(2)}} = ${veq.toFixed(1)}$ L`;
@@ -521,7 +523,7 @@ function bindFree() {
   $("nSl").oninput = (e) => { PF.n = +e.target.value; syncFree(); };
   $("pSl").oninput = (e) => { PF.P = +e.target.value; syncFree(); };
   $("vSl").oninput = (e) => { PF.V = +e.target.value; syncFree(); };
-  $("panel").querySelectorAll("[data-gm]").forEach((b) => (b.onclick = () => { PF.mode = b.dataset.gm; if (PF.mode === "V") { PF.V = Math.round(clamp(VofH(GS.g.h), 10, 45) * 2) / 2; } else { PF.P = Math.round(clamp(GS.g.pIdeal(), 0.5, 4) * 20) / 20; } syncFree(true); }));
+  $("panel").querySelectorAll("[data-gm]").forEach((b) => (b.onclick = () => { PF.mode = b.dataset.gm; if (PF.mode === "V") { PF.V = Math.round(clamp(VofH(GS.g.h), 5, 45) * 2) / 2; } else { PF.P = Math.round(clamp(GS.g.pIdeal(), 0.5, 4) * 20) / 20; } syncFree(true); }));
   syncFree(true); GS.key = ""; setPlay(false);
 }
 
@@ -591,20 +593,20 @@ const TABS = {
         <tr data-s="2"><td>100</td><td>373</td><td>30.6</td><td>0.082</td></tr><tr data-s="3"><td>177</td><td>450</td><td>36.9</td><td>0.082</td></tr></table></section>
       ${eqCard("식", [[H`V = V_0\left(1 + \frac{t}{273}\right)`, "t: 섭씨온도, V₀: 0 °C일 때의 부피"], [H`\frac{V}{T} = k \quad (n,\ P \text{ 일정})`, "T = t + 273 (절대 온도, K)"], [H`\frac{V_1}{T_1} = \frac{V_2}{T_2}`, ""]])}
       <section class="card"><h3>관련된 사실</h3>
-        ${fact("샤를과 게이뤼삭", "샤를은 1787년 무렵 이 관계를 알아냈지만 발표하지 않았다. 1802년 게이뤼삭이 여러 기체로 정밀하게 측정해 발표하면서 샤를의 이름을 붙였다. 샤를은 1783년 수소 기구를 타고 처음 하늘을 난 사람이기도 하다.")}
+        ${fact("샤를과 게이뤼삭", "샤를은 1787년 무렵 이 관계를 알아냈지만 발표하지 않았다. 1802년 게이뤼삭이 여러 기체로 정밀하게 측정해 발표하면서 샤를의 이름을 붙였다. 샤를은 1783년 사람을 태운 첫 수소 기구를 직접 타고 하늘을 날기도 했다.")}
         ${fact("절대 온도 (켈빈, 1848)", "켈빈(윌리엄 톰슨)은 기체의 성질과 상관없는 온도 눈금을 제안했다. 그 0점이 −273.15 °C인 절대 영도이다. 실제로 0 K에 이를 수는 없지만, 실험실에서는 10억분의 1 K보다 낮은 온도까지 내렸다.")}
         ${fact("열기구", "열기구 속 공기를 데우면 부피가 커지려 하므로 일부가 아래 입구로 빠져나간다. 기구 속 공기가 바깥 공기보다 가벼워져(밀도가 작아져) 뜬다.")}
         ${fact("찌그러진 탁구공", "찌그러진 탁구공을 뜨거운 물에 넣으면 속의 공기가 팽창하여 다시 둥글게 펴진다.")}
       </section>${selCard}` },
   gl: { name: "④ 부피 고정 · 아보가드로", unit: "s", build: buildGL, update: updGL, dur: 62, stages: ST_G, cam: CAM_G[0], onStage: () => camFit(CAM_G[0], 1200), graph: graphGL, meter: gMeter,
-    ui: (t, i) => { hlRows("gtab", i, (s) => s); statsUpd(); },
+    ui: (t, i) => { hlRows("gtab", i, (s) => (s === 2 ? [0, 1, 2] : s === 3 ? [4, 5, 6] : -1)); statsUpd(); },
     panel: () => `<section class="card"><h2>부피를 고정하면 · 아보가드로 법칙</h2>
       <p>앞부분은 핀으로 부피를 묶고 가열해 <b>압력과 온도</b>의 관계를, 뒷부분은 온도와 압력을 일정하게 두고 분자를 넣고 빼서 <b>부피와 몰수</b>의 관계를 본다.</p>${LEG}</section>
       ${GR2}${stagesCard()}${stCard()}
       <section class="card"><h3>네 가지 관계</h3><table class="cmp" id="gtab"><tr><th>일정</th><th>바꾸는 것</th><th>관계</th></tr>
-        <tr data-s="9"><td>n, T</td><td>P</td><td>$PV = k$ (보일)</td></tr><tr data-s="9"><td>n, P</td><td>T</td><td>$V/T = k$ (샤를)</td></tr>
-        <tr data-s="1"><td>n, V</td><td>T</td><td>$P/T = k$</td></tr><tr data-s="2"><td>n, V</td><td>T</td><td>$P/T = k$</td></tr>
-        <tr data-s="4"><td>T, P</td><td>n</td><td>$V/n = k$ (아보가드로)</td></tr><tr data-s="5"><td>T, P</td><td>n</td><td>$V/n = k$ (아보가드로)</td></tr></table></section>
+        <tr data-s="0"><td>n, T</td><td>P</td><td>$PV = k$ (보일, ②)</td></tr><tr data-s="1"><td>n, P</td><td>T</td><td>$V/T = k$ (샤를, ③)</td></tr>
+        <tr data-s="2"><td>n, V</td><td>T</td><td>$P/T = k$ (압력–온도)</td></tr>
+        <tr data-s="3"><td>T, P</td><td>n</td><td>$V/n = k$ (아보가드로)</td></tr></table></section>
       ${eqCard("식", [[H`\frac{P}{T} = k \quad (n,\ V \text{ 일정})`, "압력–온도 관계"], [H`\frac{V}{n} = k \quad (T,\ P \text{ 일정})`, "아보가드로 법칙"], [H`V_m = 22.4\ \text{L/mol} \quad (0\ ^\circ\text{C},\ 1\ \text{atm})`, "기체의 종류와 상관없다"]])}
       <section class="card"><h3>관련된 사실</h3>
         ${fact("아보가드로의 가설 (1811)", "아보가드로는 ‘같은 온도, 같은 압력에서 같은 부피의 기체 속에는 같은 수의 분자가 있다’고 주장했다. 기체가 반응할 때 부피가 간단한 정수비를 이루는 까닭(게이뤼삭의 기체 반응 법칙)이 이것으로 설명된다. 이 가설은 약 50년 뒤에야 널리 받아들여졌다.")}
@@ -619,7 +621,7 @@ const TABS = {
       <div class="man"><span style="min-width:78px">온도 T</span><input id="tSl" type="range" min="150" max="600" step="10"><span id="tOut" style="min-width:92px;text-align:right"></span></div>
       <div class="man"><span style="min-width:78px">몰수 n</span><input id="nSl" type="range" min="0.5" max="1.5" step="0.05"><span id="nOut" style="min-width:92px;text-align:right"></span></div>
       <div class="man" id="pRow"><span style="min-width:78px">바깥 압력 P</span><input id="pSl" type="range" min="0.5" max="4" step="0.05"><span id="pOut" style="min-width:92px;text-align:right"></span></div>
-      <div class="man" id="vRow"><span style="min-width:78px">부피 V</span><input id="vSl" type="range" min="10" max="45" step="0.5"><span id="vOut" style="min-width:92px;text-align:right"></span></div>
+      <div class="man" id="vRow"><span style="min-width:78px">부피 V</span><input id="vSl" type="range" min="5" max="45" step="0.5"><span id="vOut" style="min-width:92px;text-align:right"></span></div>
       <p id="fOut" style="font-size:13.5px"></p>${LEG}</section>
       ${GR2}${stagesCard()}${stCard()}
       ${eqCard("식", [[H`PV = nRT`, "이상 기체 방정식"], [H`R = 0.082\ \text{atm·L/(mol·K)} = 8.31\ \text{J/(mol·K)}`, "기체 상수"], [H`\frac{P_1V_1}{n_1T_1} = \frac{P_2V_2}{n_2T_2}`, "두 상태를 견줄 때"]])}

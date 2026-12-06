@@ -23,7 +23,7 @@ function graphBoyle(t) {
   if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 34, 78, H - 62, 0, 0.2, 0, 5, [[0, "0"], [0.05, "0.05"], [0.1, "0.10"], [0.15, "0.15"], [0.2, "0.20"]], [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], "1/V (1/L)", null);
     curve(g, (x) => 24.6 * x, 0, 0.2, A.X, A.Y, COL.Pi, 3, 20);
     pts0.forEach((r) => dot(g, A.X(1 / r[2]), A.Y(r[1]), COL.P, 8, 1)); dot(g, A.X(1 / VofH(G.h)), A.Y(Math.min(5, G.pm())), "#fff", 6);
-    gHead(g, "압력 P – 1/V : 원점을 지나는 직선", [[COL.Pi, "P = 24.6 × (1/V)"]]); }
+    gHead(g, "압력 P – 1/V : 원점을 지나는 직선", [[COL.Pi, "P = 24.6 × (1/V)"], [COL.P, "잰 압력"]]); }
 }
 
 // ═════════════════════════ ③ 샤를 법칙 ═════════════════════════
@@ -44,16 +44,17 @@ function graphCharles(t) {
   let c = cvs("graph");
   if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, -300, 200, 0, 40, [[-300, "−300"], [-200, "−200"], [-100, "−100"], [0, "0"], [100, "100"], [200, "200"]], [[0, "0"], [10, "10"], [20, "20"], [30, "30"], [40, "40"]], "온도 t (°C)", null);
     const ex = t >= 40 ? smooth(40, 43, t) : 0;
-    curve(g, (x) => Vl(x + 273.15), -273.15 + (1 - ex) * 273.15, 200, A.X, A.Y, COL.V, 3, 100);
-    if (ex > 0) { g.setLineDash([7, 6]); curve(g, (x) => Vl(x + 273.15), -273.15, 0, A.X, A.Y, "#a9b9cc", 2.5, 20); g.setLineDash([]); dot(g, A.X(-273.15), A.Y(0), COL.Pi, 8); g.strokeStyle = COL.Pi; g.lineWidth = 1.5; g.beginPath(); g.moveTo(A.X(-273.15), A.Y(0) - 8); g.lineTo(A.X(-273.15), A.Y(24) + 8); g.stroke();
+    curve(g, (x) => Vl(x + 273.15), 0, 200, A.X, A.Y, COL.V, 3, 100);
+    if (ex > 0) { g.setLineDash([7, 6]); curve(g, (x) => Vl(x + 273.15), -273.15 * ex, 0, A.X, A.Y, "#a9b9cc", 2.5, 40); g.setLineDash([]); }
+    if (ex > 0.98) { dot(g, A.X(-273.15), A.Y(0), COL.Pi, 8); g.strokeStyle = COL.Pi; g.lineWidth = 1.5; g.beginPath(); g.moveTo(A.X(-273.15), A.Y(0) - 8); g.lineTo(A.X(-273.15), A.Y(24) + 8); g.stroke();
       g.font = `bold 19px ${GF}`; g.fillStyle = COL.Pi; g.fillText("절대 영도 −273.15 °C", A.X(-273.15) - 6, A.Y(24)); }
     pts0.forEach((r) => dot(g, A.X(r[3] - 273.15), A.Y(r[2]), COL.P, 8, 1)); dot(g, A.X(G.temp() - 273.15), A.Y(VofH(G.h)), "#fff", 6);
-    gHead(g, "부피 V (L) – 섭씨온도", [[COL.V, "V = V₀(1 + t/273)"], [COL.P, "잰 부피"]]); }
+    gHead(g, "부피 V (L) – 섭씨온도", [[COL.V, "V = V₀(1 + t/273)"], [COL.P, "잰 부피"], ["#a9b9cc", "늘인 선", 1]]); }
   c = cvs("graph2");
   if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, 0, 500, 0, 40, [[0, "0"], [100, "100"], [200, "200"], [300, "300"], [400, "400"], [500, "500"]], [[0, "0"], [10, "10"], [20, "20"], [30, "30"], [40, "40"]], "절대 온도 T (K)", null);
-    curve(g, Vl, 0, 500, A.X, A.Y, COL.V, 3, 20);
+    curve(g, Vl, 273, 500, A.X, A.Y, COL.V, 3, 20); g.setLineDash([7, 6]); curve(g, Vl, 0, 273, A.X, A.Y, "#a9b9cc", 2.5, 20); g.setLineDash([]);
     pts0.forEach((r) => dot(g, A.X(r[3]), A.Y(r[2]), COL.P, 8, 1)); dot(g, A.X(G.temp()), A.Y(VofH(G.h)), "#fff", 6);
-    gHead(g, "부피 V – 절대 온도 T : 원점을 지난다", [[COL.V, "V/T = 0.082 L/K"]]); }
+    gHead(g, "부피 V – 절대 온도 T : 원점을 지난다", [[COL.V, "V/T = 0.082 L/K"], ["#a9b9cc", "늘인 선", 1]]); }
 }
 
 // ═════════════════════════ ④ 부피를 고정하면 · 아보가드로 법칙 ═════════════════════════
@@ -74,7 +75,7 @@ function updGL(t, dt) { gasUpd(t, dt); }
 const TGp = [8.5, 17.5, 26.5], TGn = [35.5, 44.5, 53.5];
 function graphGL(t) {
   const G = GS.g; let c = cvs("graph");
-  if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, 0, 700, 0, 2.5, [[0, "0"], [100, "100"], [300, "300"], [500, "500"], [700, "700"]], [[0, "0"], [0.5, "0.5"], [1, "1.0"], [1.5, "1.5"], [2, "2.0"], [2.5, "2.5"]], "절대 온도 T (K)", null);
+  if (c) { const { g, W, H } = c; const A = axes(g, W, H, 60, W - 16, 78, H - 62, 0, 700, 0, 2.5, [[0, "0"], [100, "100"], [200, "200"], [300, "300"], [400, "400"], [500, "500"], [600, "600"], [700, "700"]], [[0, "0"], [0.5, "0.5"], [1, "1.0"], [1.5, "1.5"], [2, "2.0"], [2.5, "2.5"]], "절대 온도 T (K)", null);
     curve(g, (T) => T / 300, 0, 700, A.X, A.Y, COL.T, 3, 20);
     TGp.filter((x) => x <= t).map((x) => recAt(G, x)).filter(Boolean).forEach((r) => dot(g, A.X(r[3]), A.Y(r[1]), COL.P, 8, 1));
     if (t < 32) dot(g, A.X(G.temp()), A.Y(Math.min(2.5, G.pm())), "#fff", 6);

@@ -56,7 +56,7 @@ class Gas {
     // 열원과 닿은 기체의 온도는 천천히(약 0.8초) 따라간다
     this.Tg += (pr.T - this.Tg) * (1 - Math.exp(-dt / 0.8));
     // 피스톤: 바깥 압력과 기체의 압력이 같아지는 자리로(멈춤쇠·핀 사이에서)
-    const he = this.heq(pr), hn = this.h + (he - this.h) * (1 - Math.exp(-dt / 0.6));
+    const he = this.heq(pr), hn = this.h + (he - this.h) * (1 - Math.exp(-dt / 1.0));
     this.u = (hn - this.h) / dt; this.h = hn;
     const h = this.h, u = this.u, R2 = RC * RC, N = this.N, X = this.x, Y = this.y, Z = this.z, VX = this.vx, VY = this.vy, VZ = this.vz;
     let imp = 0, hp = 0;
@@ -70,7 +70,7 @@ class Gas {
         const k = Math.max(0, 2 * RC - r) / r; X[i] *= k; Z[i] *= k; }
     }
     this.collide();
-    this.scaleT(this.Tg, dt / 0.25);
+    this.scaleT(this.Tg, dt / 0.1);
     const j = this.k % PW; this.ri[j] = imp; this.ra[j] = (2 * AREA + 2 * Math.PI * RC * h) * dt; this.rh[j] = hp;
     this.k++;
     if (this.k % 15 === 0) { this.rec.push([this.k / HZ, this.pm(), VofH(h), this.temp(), N, this.pIdeal()]); if (this.free && this.rec.length > 400) this.rec.shift(); }   // 0.125초마다 기록(그래프)
